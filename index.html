@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0e14">
+<title>Footy Cards — Demo</title>
+<style>
+:root {
+  --bg: #0b0e14; --panel: #11151d; --panel-2: #161b25; --line: #232938;
+  --text: #e6eaf2; --muted: #8a93a6;
+  --accent: #00d68f; --accent-dark: #00a374; --accent-2: #ffb648;
+  --nrl: #c8102e; --afl: #e95c1c; --gold: #ffb648; --silver: #b8c2d0; --danger: #ff4d6d;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text); user-select: none;
+}
+
+/* On desktop: center in a phone-frame */
+@media (min-width: 500px) {
+  body { background: radial-gradient(1000px 600px at 50% 20%, #1a2336 0%, #050a0f 80%); display: grid; place-items: center; padding: 24px; }
+  #app {
+    width: 380px; height: min(820px, calc(100vh - 48px));
+    border-radius: 36px; overflow: hidden;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.03), 0 0 0 8px #1c2230;
+    position: relative;
+  }
+  #app::before {
+    content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 24px; background: #000; border-radius: 12px; z-index: 100;
+  }
+}
+
+#app {
+  width: 100%; height: 100%; position: relative;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* Screen container */
+.screens { flex: 1; position: relative; overflow: hidden; }
+.screen {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  padding: max(var(--sat), 16px) 0 0 0;
+  overflow: hidden;
+}
+.screen.active { display: flex; }
+.screen-body { flex: 1; overflow-y: auto; padding: 0 16px 16px; -webkit-overflow-scrolling: touch; }
+.screen-body.no-pad { padding: 0; }
+
+/* Header */
+.scr-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px 14px; flex-shrink: 0;
+}
+.scr-head h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+.scr-head h1.sm { font-size: 17px; }
+.scr-head .icon-btn {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--panel);
+  display: grid; place-items: center; border: 1px solid var(--line); color: var(--text); cursor: pointer;
+}
+.scr-head .icon-btn:active { background: var(--panel-2); }
+
+/* Tabbar */
+.tabbar {
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 8px 0 calc(8px + var(--sab));
+  background: var(--panel-2); border-top: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--muted); font-size: 9px; font-weight: 600;
+  cursor: pointer; padding: 4px 8px;
+}
+.tab.active { color: var(--accent); }
+.tab svg { width: 20px; height: 20px; }
+.tab.scan-tab {
+  background: var(--accent); color: #08221a;
+  width: 56px; height: 56px; border-radius: 50%; margin-top: -22px;
+  box-shadow: 0 8px 20px -4px rgba(0,214,143,0.5);
+  justify-content: center;
+}
+.tab.scan-tab svg { width: 26px; height: 26px; }
+.tab.scan-tab span { display: none; }
+
+/* === SPLASH === */
+#screen-splash { background: radial-gradient(600px 400px at 50% 30%, rgba(0,214,143,0.18) 0%, transparent 70%); }
+.splash-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 32px; gap: 16px; text-align: center; }
+.logo {
+  width: 96px; height: 96px;
+  background: linear-gradient(135deg, var(--accent) 0%, #00a374 100%);
+  border-radius: 26px; display: grid; place-items: center;
+  box-shadow: 0 20px 40px -10px rgba(0,214,143,0.5);
+  position: relative;
+}
+.logo::after { content: ""; position: absolute; inset: 6px; border: 2px solid rgba(255,255,255,0.25); border-radius: 22px; }
+.logo svg { width: 50px; height: 50px; color: white; z-index: 2; }
+.splash-wrap h1 { font-size: 30px; letter-spacing: -0.6px; }
+.splash-wrap p { color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 280px; }
+.splash-wrap small { color: var(--muted); font-size: 11px; opacity: 0.7; }
+.splash-cta { padding: 0 32px 28px calc(32px); padding-bottom: calc(28px + var(--sab)); display: flex; flex-direction: column; gap: 10px; }
+.btn-primary {
+  background: var(--accent); color: #08221a; border: none;
+  padding: 14px 22px; border-radius: 14px; font-weight: 700; font-size: 15px;
+  cursor: pointer; box-shadow: 0 10px 24px -10px rgba(0,214,143,0.6);
+  font-family: inherit;
+}
+.btn-primary:active { transform: scale(0.98); }
+.btn-secondary {
+  background: transparent; color: var(--text); border: 1px solid var(--line);
+  padding: 12px 20px; border-radius: 14px; font-weight: 600; font-size: 14px;
+  cursor: pointer; font-family: inherit;
+}
+
+/* === SCAN === */
+#screen-scan .screen-body { padding: 0; }
+.scan-canvas {
+  position: relative; width: 100%; height: 100%;
+  background: linear-gradient(180deg, #0a1014, #050a0f);
+  overflow: hidden;
+}
+.scan-canvas video, .scan-canvas .demo-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.demo-bg {
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,0.04) 0%, transparent 50%),
+    repeating-linear-gradient(45deg, transparent 0 30px, rgba(255,255,255,0.015) 30px 31px);
+  display: grid; place-items: center; color: var(--muted); font-size: 13px;
+  text-align: center; padding: 0 40px;
+}
+
+.scan-frame-wrap {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.scan-frame {
+  position: relative; width: 65%; aspect-ratio: 5/7;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.55);
+}
+.scan-frame .corner { position: absolute; width: 26px; height: 26px; border: 4px solid var(--accent); }
+.scan-frame .tl { top: -3px; left: -3px; border-right: none; border-bottom: none; border-top-left-radius: 14px; }
+.scan-frame .tr { top: -3px; right: -3px; border-left: none; border-bottom: none; border-top-right-radius: 14px; }
+.scan-frame .bl { bottom: -3px; left: -3px; border-right: none; border-top: none; border-bottom-left-radius: 14px; }
+.scan-frame .br { bottom: -3px; right: -3px; border-left: none; border-top: none; border-bottom-right-radius: 14px; }
+.scan-line {
+  position: absolute; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 12px var(--accent);
+  animation: scanmove 2s ease-in-out infinite;
+  border-radius: 14px;
+}
+@keyframes scanmove { 0%, 100% { top: 8%; } 50% { top: 92%; } }
+
+.top-toggles {
+  position: absolute; top: max(16px, calc(var(--sat) + 16px)); left: 16px; right: 16px;
+  display: flex; gap: 8px; z-index: 10;
+}
+.toggle-pill {
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(255,255,255,0.1); font-size: 11px; font-weight: 600;
+  color: white; cursor: pointer;
+}
+.toggle-pill.bulk-on { background: rgba(255,182,72,0.18); border-color: rgba(255,182,72,0.4); color: var(--gold); }
+.toggle-pill.auto-on .switch { background: var(--accent); }
+.toggle-pill.auto-off .switch { background: var(--line); }
+.toggle-pill.bulk-on .switch { background: var(--gold); }
+.toggle-pill.bulk-off .switch { background: var(--line); }
+.switch { width: 26px; height: 14px; border-radius: 999px; position: relative; flex-shrink: 0; transition: 0.2s; }
+.switch::after { content: ""; position: absolute; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: white; transition: 0.2s; }
+.toggle-pill.auto-on .switch::after, .toggle-pill.bulk-on .switch::after { right: 2px; left: auto; }
+.toggle-pill.auto-off .switch::after, .toggle-pill.bulk-off .switch::after { left: 2px; right: auto; }
+
+.scan-hint {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: 130px; background: rgba(0,0,0,0.65); backdrop-filter: blur(10px);
+  color: white; padding: 8px 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; white-space: nowrap; z-index: 10;
+}
+
+.scan-controls {
+  position: absolute; bottom: calc(16px + var(--sab)); left: 0; right: 0;
+  display: flex; justify-content: space-around; align-items: center; z-index: 10;
+}
+.shutter {
+  width: 68px; height: 68px; border-radius: 50%;
+  background: white; border: 4px solid rgba(255,255,255,0.45);
+  box-shadow: 0 0 0 4px rgba(255,255,255,0.18);
+  cursor: pointer;
+}
+.shutter:active { transform: scale(0.94); }
+.scan-side-btn {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.15);
+  display: grid; place-items: center; color: white; cursor: pointer;
+}
+
+/* Bulk tray */
+.bulk-tray {
+  position: absolute; bottom: calc(110px + var(--sab)); left: 16px; right: 16px;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); padding: 10px;
+  z-index: 5;
+  display: none;
+}
+.bulk-tray.show { display: block; }
+.bulk-tray .h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: white; }
+.bulk-tray .h .count { font-size: 13px; font-weight: 700; }
+.bulk-tray .h .count b { color: var(--gold); }
+.bulk-tray .h .done { background: var(--accent); color: #08221a; padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.bulk-tray .row { display: flex; gap: 6px; overflow-x: auto; }
+.bulk-tile {
+  flex-shrink: 0; width: 32px; height: 44px; border-radius: 4px; position: relative;
+  background: linear-gradient(135deg, #c8102e, #6b0817);
+}
+.bulk-tile.afl { background: linear-gradient(135deg, #e95c1c, #7a2c0a); }
+.bulk-tile.gold { background: linear-gradient(135deg, #ffb648, #b87819); }
+.bulk-tile .tick { position: absolute; bottom: -3px; right: -3px; background: var(--accent); border-radius: 50%; width: 12px; height: 12px; display: grid; place-items: center; font-size: 9px; color: #08221a; font-weight: 900; border: 1px solid var(--bg); }
+
+/* Processing overlay */
+.processing-overlay {
+  position: absolute; inset: 0; background: rgba(11,14,20,0.88); backdrop-filter: blur(8px);
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  z-index: 50;
+}
+.processing-overlay.show { display: flex; }
+.spinner { width: 60px; height: 60px; border-radius: 50%; border: 3px solid rgba(0,214,143,0.2); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.proc-title { font-size: 16px; font-weight: 600; color: white; }
+.proc-sub { color: var(--muted); font-size: 13px; }
+
+/* Result modal */
+.result-modal {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  display: none; flex-direction: column; justify-content: flex-end;
+  z-index: 60;
+}
+.result-modal.show { display: flex; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.result-sheet {
+  background: var(--bg); border-radius: 24px 24px 0 0;
+  padding: 16px 16px calc(16px + var(--sab));
+  display: flex; flex-direction: column; gap: 12px;
+  max-height: 90%; overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.2,0.9,0.3,1);
+}
+@keyframes slideUp { from { transform: translateY(50%); } to { transform: translateY(0); } }
+.result-grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 6px; }
+.result-top { display: flex; justify-content: space-between; align-items: center; }
+.result-top h2 { font-size: 18px; font-weight: 700; }
+.pill { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.pill.success { background: rgba(0,214,143,0.15); color: var(--accent); }
+.pill.warn { background: rgba(255,182,72,0.15); color: var(--gold); }
+.pill.danger { background: rgba(255,77,109,0.15); color: var(--danger); }
+
+.card-art {
+  align-self: center; width: 55%; aspect-ratio: 5/7; max-height: 220px;
+  border-radius: 12px; position: relative; overflow: hidden;
+  box-shadow: 0 20px 30px -10px rgba(0,0,0,0.6);
+}
+.card-art::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255,255,255,0.18), transparent 40%),
+    repeating-linear-gradient(115deg, transparent 0 8px, rgba(255,255,255,0.04) 8px 9px);
+}
+.card-art .badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.55); padding: 4px 8px; border-radius: 6px; font-size: 9px; font-weight: 700; color: white; }
+.card-art .player { position: absolute; bottom: 12px; left: 12px; right: 12px; font-size: 14px; font-weight: 800; color: white; line-height: 1.1; text-transform: uppercase; }
+.card-art .player small { display: block; font-size: 9px; font-weight: 500; opacity: 0.75; margin-top: 2px; }
+.info-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.info-row:last-child { border-bottom: none; }
+.info-row .k { color: var(--muted); }
+.info-row .v { font-weight: 600; }
+.ebay-card {
+  background: linear-gradient(135deg, rgba(0,214,143,0.12), rgba(0,214,143,0.04));
+  border: 1px solid rgba(0,214,143,0.3); border-radius: 14px; padding: 12px;
+  display: flex; align-items: center; gap: 12px;
+}
+.ebay-card .ic { width: 38px; height: 38px; border-radius: 10px; background: rgba(0,214,143,0.18); display: grid; place-items: center; color: var(--accent); font-weight: 800; font-size: 18px; }
+.ebay-card .lbl { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.ebay-card .val { font-size: 19px; font-weight: 800; color: var(--accent); }
+.ebay-card .sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.modal-actions { display: flex; gap: 8px; }
+.modal-actions .btn-primary, .modal-actions .btn-secondary { flex: 1; padding: 13px; font-size: 14px; }
+.modal-actions .btn-primary { flex: 2; }
+
+/* === COLLECTION === */
+.search-bar {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+}
+.search-bar input {
+  background: transparent; border: none; color: var(--text); flex: 1;
+  font-size: 13px; outline: none; font-family: inherit;
+}
+.search-bar input::placeholder { color: var(--muted); }
+.filter-row { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 4px; }
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-chip {
+  white-space: nowrap; padding: 7px 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+  cursor: pointer;
+}
+.filter-chip.active { background: var(--accent); color: #08221a; border-color: var(--accent); }
+
+.stats-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.stat-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; }
+.stat-card .num { font-size: 16px; font-weight: 700; }
+.stat-card .num.green { color: var(--accent); }
+.stat-card .num.gold { color: var(--gold); }
+.stat-card .lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+.card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 20px; }
+.mini-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; cursor: pointer; transition: transform 0.15s;
+}
+.mini-card:active { transform: scale(0.97); }
+.mini-card .img {
+  aspect-ratio: 5/7; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #1a2030, #0d121a);
+}
+.mini-card.nrl .img { background: linear-gradient(135deg, #c8102e, #6b0817); }
+.mini-card.afl .img { background: linear-gradient(135deg, #e95c1c, #7a2c0a); }
+.mini-card.gold .img { background: linear-gradient(135deg, #ffb648, #b87819); }
+.mini-card.silver .img { background: linear-gradient(135deg, #b8c2d0, #5a6478); }
+.mini-card .img::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(115deg, transparent 0 8px, rgba(255,255,255,0.04) 8px 9px);
+}
+.mini-card .img .plr {
+  position: absolute; bottom: 6px; left: 6px; right: 6px;
+  font-size: 9px; font-weight: 700; line-height: 1.1;
+  text-transform: uppercase; z-index: 2; color: white;
+}
+.mini-card .meta { padding: 8px; }
+.mini-card .meta .name { font-size: 12px; font-weight: 600; line-height: 1.2; }
+.mini-card .meta .sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.mini-card .meta .price { font-size: 11px; color: var(--accent); font-weight: 700; margin-top: 4px; }
+
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty-state .ic { font-size: 36px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state h3 { font-size: 16px; color: var(--text); margin-bottom: 6px; font-weight: 600; }
+.empty-state p { font-size: 13px; line-height: 1.5; }
+
+/* === PROFILE === */
+.profile-header {
+  display: flex; align-items: center; gap: 12px; padding: 14px;
+  background: linear-gradient(135deg, rgba(0,214,143,0.1), rgba(0,214,143,0.02));
+  border: 1px solid rgba(0,214,143,0.2); border-radius: 14px; margin-bottom: 14px;
+}
+.profile-header .avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, #00d68f, #00a374);
+  display: grid; place-items: center; color: #08221a; font-size: 22px; font-weight: 800;
+}
+.profile-header .who .name { font-size: 16px; font-weight: 700; }
+.profile-header .who .handle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.profile-header .who .since { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+.stat-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.big-stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.big-stat .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.big-stat .val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+.big-stat .val.green { color: var(--accent); }
+.big-stat .val.gold { color: var(--gold); }
+.big-stat .delta { font-size: 10px; margin-top: 2px; color: var(--accent); }
+
+.section-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 14px 0 8px; padding-left: 4px; font-weight: 600; }
+
+.menu-item {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; display: flex; align-items: center; gap: 12px;
+  margin-bottom: 6px; cursor: pointer;
+}
+.menu-item:active { background: var(--panel-2); }
+.menu-item .ic { width: 32px; height: 32px; border-radius: 8px; background: var(--panel-2); display: grid; place-items: center; color: var(--accent); flex-shrink: 0; }
+.menu-item .meta { flex: 1; }
+.menu-item .ttl { font-size: 13px; font-weight: 600; }
+.menu-item .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.menu-item .arrow { color: var(--muted); }
+
+/* === SET TRACKER === */
+.set-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.set-card .h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.set-card .h .ttl { font-size: 13px; font-weight: 700; }
+.set-card .h .pct { font-size: 12px; color: var(--accent); font-weight: 700; }
+.progress { height: 5px; background: var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+.progress > div { height: 100%; background: var(--accent); border-radius: 999px; transition: 0.4s; }
+.set-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.set-cell { aspect-ratio: 1; border-radius: 2px; background: var(--line); }
+.set-cell.owned { background: var(--accent); }
+.set-cell.gold { background: var(--gold); }
+.set-card.complete { background: linear-gradient(135deg, rgba(255,182,72,0.06), transparent); border-color: rgba(255,182,72,0.3); }
+
+/* === WISHLIST === */
+.wishlist-row {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px; display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px; cursor: pointer;
+}
+.wishlist-row .thumb { width: 40px; height: 56px; border-radius: 6px; flex-shrink: 0; background: linear-gradient(135deg, #c8102e, #6b0817); }
+.wishlist-row .thumb.afl { background: linear-gradient(135deg, #e95c1c, #7a2c0a); }
+.wishlist-row .thumb.gold { background: linear-gradient(135deg, #ffb648, #b87819); }
+.wishlist-row .meta { flex: 1; }
+.wishlist-row .name { font-size: 13px; font-weight: 700; }
+.wishlist-row .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.wishlist-row .pricerow { display: flex; gap: 8px; margin-top: 4px; align-items: center; font-size: 11px; }
+.wishlist-row .max b { color: var(--accent); }
+.wishlist-row .live { color: var(--accent); font-weight: 700; }
+.wishlist-row .live.cold { color: var(--muted); font-weight: 600; }
+.wishlist-row .remove { color: var(--muted); font-size: 22px; padding: 0 4px; }
+
+/* === INSIGHTS === */
+.chart-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.chart-card .h { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.chart-card .h .ttl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.chart-card .h .v { font-size: 22px; font-weight: 700; margin-top: 2px; }
+.chart-card .h .v.green { color: var(--accent); }
+.sparkline { height: 60px; }
+.sparkline svg { width: 100%; height: 100%; display: block; }
+
+.streak-card { background: linear-gradient(135deg, rgba(0,214,143,0.18), rgba(0,214,143,0.04)); border: 1px solid rgba(0,214,143,0.3); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.streak-card .ic { font-size: 24px; }
+.streak-card .num { font-size: 18px; font-weight: 700; color: var(--accent); }
+.streak-card .sub { font-size: 11px; color: var(--muted); }
+
+.pie-row { display: flex; gap: 12px; align-items: center; }
+.pie { width: 70px; height: 70px; border-radius: 50%; flex-shrink: 0; position: relative; }
+.pie::after { content: ""; position: absolute; inset: 14px; background: var(--panel); border-radius: 50%; }
+.pie-legend { flex: 1; }
+.pie-legend .pl-row { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 4px; }
+.pie-legend .dot { width: 8px; height: 8px; border-radius: 2px; }
+.pie-legend .dot.nrl { background: var(--nrl); }
+.pie-legend .dot.afl { background: var(--afl); }
+.pie-legend .num { font-weight: 700; margin-left: auto; color: var(--text); }
+
+/* === CARD DETAIL === */
+.detail-hero {
+  align-self: center; width: 65%; aspect-ratio: 5/7; max-height: 240px;
+  border-radius: 14px; margin-bottom: 14px; position: relative; overflow: hidden;
+  box-shadow: 0 20px 30px -10px rgba(0,0,0,0.6);
+}
+.detail-hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.18), transparent 40%),
+    repeating-linear-gradient(115deg, transparent 0 8px, rgba(255,255,255,0.04) 8px 9px);
+}
+.detail-hero .badge { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.55); padding: 4px 8px; border-radius: 6px; font-size: 9px; font-weight: 700; color: white; }
+.detail-hero .player { position: absolute; bottom: 14px; left: 14px; right: 14px; font-size: 14px; font-weight: 800; text-transform: uppercase; line-height: 1.1; color: white; }
+.detail-hero .player small { display: block; font-size: 9px; font-weight: 500; opacity: 0.75; margin-top: 2px; }
+.detail-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+.detail-actions .btn-primary, .detail-actions .btn-secondary { flex: 1; padding: 11px; font-size: 13px; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%) translateY(20px);
+  background: var(--accent); color: #08221a; padding: 10px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 700;
+  z-index: 200; opacity: 0; transition: 0.3s;
+  box-shadow: 0 10px 30px -5px rgba(0,214,143,0.4);
+  max-width: 90%;
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--danger); color: white; }
+
+/* Achievement banner */
+.achievement-banner {
+  position: fixed; left: 50%; top: max(20px, calc(var(--sat) + 12px));
+  transform: translateX(-50%) translateY(-100%);
+  background: linear-gradient(135deg, var(--gold), #d4860c);
+  color: #1a1100; padding: 12px 18px; border-radius: 14px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 700;
+  z-index: 200; transition: 0.4s cubic-bezier(0.2,0.9,0.3,1);
+  box-shadow: 0 10px 30px -5px rgba(255,182,72,0.5);
+  max-width: 92%;
+}
+.achievement-banner.show { transform: translateX(-50%) translateY(0); }
+.achievement-banner .ic { font-size: 22px; }
+.achievement-banner small { display: block; font-size: 10px; font-weight: 600; opacity: 0.7; }
+
+/* Hidden helper */
+.hidden { display: none !important; }
+
+/* Demo info banner */
+.demo-banner {
+  background: rgba(255,182,72,0.12); border: 1px solid rgba(255,182,72,0.3);
+  color: var(--gold); padding: 8px 12px; border-radius: 10px;
+  font-size: 11px; font-weight: 600; margin-bottom: 12px; line-height: 1.4;
+  display: flex; align-items: center; gap: 8px;
+}
+.demo-banner .ic { font-size: 16px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+<div class="screens">
+
+<!-- SPLASH -->
+<div id="screen-splash" class="screen active">
+  <div class="splash-wrap">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
+    </div>
+    <h1>Footy Cards</h1>
+    <p>Scan, collect, and value your NRL &amp; AFL cards in seconds.</p>
+    <small style="margin-top:14px; padding:6px 12px; background:rgba(255,182,72,0.1); border-radius:8px; color:var(--gold);">DEMO BUILD · functional prototype</small>
+  </div>
+  <div class="splash-cta">
+    <button class="btn-primary" onclick="goScan()">Try the scanner</button>
+    <button class="btn-secondary" onclick="goTab('collection')">Skip to collection</button>
+  </div>
+</div>
+
+<!-- SCAN -->
+<div id="screen-scan" class="screen">
+  <div class="screen-body no-pad">
+    <div class="scan-canvas">
+      <video id="cam" autoplay playsinline muted></video>
+      <div class="demo-bg" id="demoBg">
+        Camera blocked or unavailable<br>
+        <small style="opacity:0.7; margin-top:8px; display:block;">Demo mode active — tap shutter to scan</small>
+      </div>
+
+      <div class="scan-frame-wrap">
+        <div class="scan-frame">
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="scan-line"></div>
+        </div>
+      </div>
+
+      <div class="top-toggles">
+        <div id="autoToggle" class="toggle-pill auto-on" onclick="toggleAuto()">
+          Auto-Scan <div class="switch"></div>
+        </div>
+        <div id="bulkToggle" class="toggle-pill bulk-off" onclick="toggleBulk()">
+          Bulk <div class="switch"></div>
+        </div>
+      </div>
+
+      <div class="scan-hint" id="scanHint">Position card inside the frame</div>
+
+      <div class="bulk-tray" id="bulkTray">
+        <div class="h">
+          <div class="count"><b id="bulkCount">0</b> cards in batch</div>
+          <div class="done" onclick="finishBulk()">Done</div>
+        </div>
+        <div class="row" id="bulkTiles"></div>
+      </div>
+
+      <div class="scan-controls">
+        <div class="scan-side-btn" onclick="goTab('collection')" title="Collection">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </div>
+        <div class="shutter" onclick="triggerScan()"></div>
+        <div class="scan-side-btn" onclick="flipCamera()" title="Flip">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </div>
+      </div>
+
+      <div class="processing-overlay" id="processing">
+        <div class="spinner"></div>
+        <div class="proc-title">Identifying card…</div>
+        <div class="proc-sub">Usually under 2 seconds</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT MODAL (shared overlay) -->
+<div class="result-modal" id="resultModal">
+  <div class="result-sheet">
+    <div class="result-grab"></div>
+    <div class="result-top">
+      <h2>Card found</h2>
+      <span class="pill success" id="resConfidence">✓ 98% match</span>
+    </div>
+    <div class="card-art" id="resArt">
+      <span class="badge" id="resBadge">NRL 2024</span>
+      <div class="player" id="resPlayer">—</div>
+    </div>
+    <div class="info-card">
+      <div class="info-row"><span class="k">Set</span><span class="v" id="resSet">—</span></div>
+      <div class="info-row"><span class="k">Card #</span><span class="v" id="resNum">—</span></div>
+      <div class="info-row"><span class="k">Variant</span><span class="v" id="resVariant">—</span></div>
+      <div class="info-row"><span class="k">Latency</span><span class="v" id="resLatency" style="color:var(--accent);">—</span></div>
+    </div>
+    <div class="ebay-card">
+      <div class="ic">$</div>
+      <div style="flex:1;">
+        <div class="lbl">eBay avg sold (last 5)</div>
+        <div class="val" id="resEbay">A$0</div>
+        <div class="sub" id="resEbaySub">—</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="dismissResult()">Discard</button>
+      <button class="btn-primary" onclick="addToCollection()">+ Add to collection</button>
+    </div>
+  </div>
+</div>
+
+<!-- COLLECTION -->
+<div id="screen-collection" class="screen">
+  <div class="scr-head">
+    <h1>Collection</h1>
+    <div class="icon-btn" onclick="exportCSV()" title="Export">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </div>
+  </div>
+  <div class="screen-body">
+    <div class="search-bar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" placeholder="Search players, sets…" oninput="renderCollection()">
+    </div>
+    <div class="filter-row" id="filterRow">
+      <span class="filter-chip active" data-f="all" onclick="setFilter(this,'all')">All</span>
+      <span class="filter-chip" data-f="nrl" onclick="setFilter(this,'nrl')">NRL</span>
+      <span class="filter-chip" data-f="afl" onclick="setFilter(this,'afl')">AFL</span>
+      <span class="filter-chip" data-f="premium" onclick="setFilter(this,'premium')">Premium</span>
+    </div>
+    <div class="stats-strip">
+      <div class="stat-card"><div class="num" id="ccCount">0</div><div class="lbl">Cards</div></div>
+      <div class="stat-card"><div class="num green" id="ccValue">A$0</div><div class="lbl">Value</div></div>
+      <div class="stat-card"><div class="num gold" id="ccPremium">0</div><div class="lbl">Premium</div></div>
+    </div>
+    <div class="card-grid" id="cardGrid"></div>
+  </div>
+</div>
+
+<!-- CARD DETAIL -->
+<div id="screen-detail" class="screen">
+  <div class="scr-head">
+    <div class="icon-btn" onclick="goTab('collection')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <h1 class="sm">Card detail</h1>
+    <div class="icon-btn" onclick="toggleWish()" id="wishBtn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    </div>
+  </div>
+  <div class="screen-body">
+    <div class="detail-hero" id="detailHero">
+      <span class="badge" id="detailBadge"></span>
+      <div class="player" id="detailPlayer"></div>
+    </div>
+    <div class="info-card">
+      <div class="info-row"><span class="k">Set</span><span class="v" id="detailSet">—</span></div>
+      <div class="info-row"><span class="k">Card #</span><span class="v" id="detailNum">—</span></div>
+      <div class="info-row"><span class="k">Variant</span><span class="v" id="detailVariant">—</span></div>
+      <div class="info-row"><span class="k">Year</span><span class="v" id="detailYear">—</span></div>
+      <div class="info-row"><span class="k">Scanned</span><span class="v" id="detailDate">—</span></div>
+    </div>
+    <div style="height: 12px;"></div>
+    <div class="ebay-card">
+      <div class="ic">$</div>
+      <div style="flex:1;">
+        <div class="lbl">eBay avg sold (last 5)</div>
+        <div class="val" id="detailEbay">A$0</div>
+        <div class="sub" id="detailEbaySub">Range —</div>
+      </div>
+    </div>
+    <div style="height: 14px;"></div>
+    <div class="detail-actions">
+      <button class="btn-secondary" onclick="deleteCard()">Remove</button>
+      <button class="btn-primary" onclick="goTab('scan')">Scan another</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETS -->
+<div id="screen-sets" class="screen">
+  <div class="scr-head">
+    <h1>Sets</h1>
+    <div class="icon-btn"></div>
+  </div>
+  <div class="screen-body" id="setsBody"></div>
+</div>
+
+<!-- WISHLIST -->
+<div id="screen-wishlist" class="screen">
+  <div class="scr-head">
+    <h1>Wishlist</h1>
+    <div class="icon-btn" onclick="addRandomWish()" title="Add">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </div>
+  </div>
+  <div class="screen-body" id="wishlistBody"></div>
+</div>
+
+<!-- INSIGHTS -->
+<div id="screen-insights" class="screen">
+  <div class="scr-head">
+    <h1>Insights</h1>
+    <div class="icon-btn"></div>
+  </div>
+  <div class="screen-body" id="insightsBody"></div>
+</div>
+
+<!-- PROFILE -->
+<div id="screen-profile" class="screen">
+  <div class="scr-head">
+    <h1>Profile</h1>
+    <div class="icon-btn"></div>
+  </div>
+  <div class="screen-body" id="profileBody"></div>
+</div>
+
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar" id="tabbar">
+  <div class="tab" data-screen="collection" onclick="goTab('collection')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    <span>Collection</span>
+  </div>
+  <div class="tab" data-screen="sets" onclick="goTab('sets')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Sets</span>
+  </div>
+  <div class="tab scan-tab" onclick="goTab('scan')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="6" width="20" height="14" rx="2"/><circle cx="12" cy="13" r="4"/></svg>
+    <span>Scan</span>
+  </div>
+  <div class="tab" data-screen="insights" onclick="goTab('insights')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span>Insights</span>
+  </div>
+  <div class="tab" data-screen="profile" onclick="goTab('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Profile</span>
+  </div>
+</div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">Saved</div>
+
+<!-- ACHIEVEMENT -->
+<div class="achievement-banner" id="achievement">
+  <div class="ic">🏆</div>
+  <div>
+    <div id="achTitle">Achievement</div>
+    <small id="achSub">Unlocked</small>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// FOOTY CARDS — Functional Demo
+// Single-file, mobile-first prototype.
+// What's real: camera, navigation, persistence (localStorage),
+//   collection management, search/filter, CSV export, all UI flows.
+// What's mocked: the recognition itself rotates through 10 real
+//   AU footy cards instead of running real OCR + image-match.
+// =========================================================================
+
+// === MOCK CARD DATABASE ===
+// Realistic NRL & AFL cards. Recognition picks one of these per scan.
+const CARD_POOL = [
+  { id:'c1', league:'NRL', player:'Nathan Cleary', team:'Penrith Panthers · Halfback', set:'NRL Traders 2024', year:2024, num:'097/200', variant:'Base', tier:'nrl',  ebay:24.40, ebayMin:19.50, ebayMax:32.00 },
+  { id:'c2', league:'AFL', player:'Marcus Bontempelli', team:'Western Bulldogs · Captain', set:'AFL Select Footy Stars 2024', year:2024, num:'003/220', variant:'Base', tier:'afl', ebay:31.00, ebayMin:28.00, ebayMax:35.00 },
+  { id:'c3', league:'NRL', player:'Daly Cherry-Evans', team:'Manly Sea Eagles · Halfback', set:'NRL Elite 2024', year:2024, num:'GP01/50', variant:'Gold parallel', tier:'gold', ebay:148.00, ebayMin:125.00, ebayMax:175.00 },
+  { id:'c4', league:'AFL', player:'Patrick Cripps', team:'Carlton Blues · Midfielder', set:'AFL Select 2023', year:2023, num:'018/200', variant:'Silver parallel', tier:'silver', ebay:62.00, ebayMin:54.00, ebayMax:78.00 },
+  { id:'c5', league:'NRL', player:'Tom Trbojevic', team:'Manly Sea Eagles · Fullback', set:'NRL Elite 2024', year:2024, num:'042/99', variant:'Numbered parallel', tier:'nrl', ebay:52.00, ebayMin:45.00, ebayMax:65.00 },
+  { id:'c6', league:'AFL', player:'Rowan Marshall', team:'St Kilda · Ruck', set:'AFL Select Footy Stars 2024', year:2024, num:'164/220', variant:'Base', tier:'afl', ebay:8.50, ebayMin:6.00, ebayMax:12.00 },
+  { id:'c7', league:'NRL', player:'Reece Walsh', team:'Brisbane Broncos · Fullback', set:'NRL Traders 2024', year:2024, num:'058/200', variant:'Base', tier:'nrl', ebay:18.00, ebayMin:14.00, ebayMax:24.00 },
+  { id:'c8', league:'NRL', player:'James Tedesco', team:'Sydney Roosters · Fullback', set:'NRL Traders 2024', year:2024, num:'113/200', variant:'Base', tier:'nrl', ebay:14.50, ebayMin:11.00, ebayMax:19.00 },
+  { id:'c9', league:'AFL', player:'Nic Naitanui', team:'West Coast Eagles · Ruck', set:'AFL Select Optimum 2023', year:2023, num:'089/180', variant:'Base', tier:'afl', ebay:11.00, ebayMin:8.00, ebayMax:15.00 },
+  { id:'c10', league:'NRL', player:'Latrell Mitchell', team:'South Sydney Rabbitohs · Centre', set:'NRL Traders 2024', year:2024, num:'135/200', variant:'Base', tier:'nrl', ebay:22.00, ebayMin:18.00, ebayMax:28.00 },
+];
+
+// Pre-loaded sets for the Set Tracker
+const SETS = [
+  { id:'set1', name:'NRL Traders 2024', league:'NRL', total:20, owned:[] },
+  { id:'set2', name:'AFL Select Footy Stars 2024', league:'AFL', total:20, owned:[] },
+  { id:'set3', name:'NRL Elite 2024', league:'NRL', total:10, owned:[], premium: true },
+];
+
+// === STATE ===
+const state = {
+  collection: [],          // [{...card, scanId, addedAt}]
+  wishlist: [],            // [{cardId, max, alerted}]
+  bulkBatch: [],           // cards collected during bulk session
+  scanIndex: 0,            // rotates through CARD_POOL
+  pendingResult: null,     // current scan result before user adds/discards
+  pendingScanLatency: 0,
+  filter: 'all',
+  search: '',
+  detailCardKey: null,
+  autoScan: true,
+  bulkMode: false,
+  cameraOn: false,
+  cameraStream: null,
+  cameraFacing: 'environment',
+  achievements: [],        // ['first_scan', 'first_100', etc.]
+  joinedAt: null,
+};
+
+// === PERSISTENCE ===
+const STORAGE_KEY = 'footycards_demo_v1';
+function save(){
+  try {
+    const persist = {
+      collection: state.collection,
+      wishlist: state.wishlist,
+      autoScan: state.autoScan,
+      achievements: state.achievements,
+      joinedAt: state.joinedAt,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(persist));
+  } catch(e) { console.warn('localStorage unavailable', e); }
+}
+function load(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    state.collection = data.collection || [];
+    state.wishlist = data.wishlist || [];
+    state.autoScan = data.autoScan !== false;
+    state.achievements = data.achievements || [];
+    state.joinedAt = data.joinedAt || Date.now();
+  } catch(e) { console.warn('Load failed', e); }
+}
+
+// === NAV ===
+function goTab(name){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const screen = document.getElementById('screen-'+name);
+  if (screen) screen.classList.add('active');
+  const tab = document.querySelector('.tab[data-screen="'+name+'"]');
+  if (tab) tab.classList.add('active');
+  if (name === 'scan') startCamera();
+  else stopCamera();
+  if (name === 'collection') renderCollection();
+  if (name === 'sets') renderSets();
+  if (name === 'wishlist') renderWishlist();
+  if (name === 'insights') renderInsights();
+  if (name === 'profile') renderProfile();
+}
+
+function goScan(){
+  goTab('scan');
+}
+
+// === CAMERA ===
+async function startCamera(){
+  if (state.cameraOn) return;
+  const video = document.getElementById('cam');
+  const demoBg = document.getElementById('demoBg');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: state.cameraFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    state.cameraStream = stream;
+    state.cameraOn = true;
+    video.style.display = 'block';
+    demoBg.style.display = 'none';
+  } catch(e){
+    console.warn('Camera unavailable', e);
+    video.style.display = 'none';
+    demoBg.style.display = 'grid';
+    state.cameraOn = false;
+  }
+}
+function stopCamera(){
+  if (!state.cameraOn || !state.cameraStream) return;
+  state.cameraStream.getTracks().forEach(t => t.stop());
+  state.cameraStream = null;
+  state.cameraOn = false;
+}
+function flipCamera(){
+  state.cameraFacing = state.cameraFacing === 'environment' ? 'user' : 'environment';
+  stopCamera();
+  startCamera();
+}
+
+// === SCAN FLOW ===
+function triggerScan(){
+  // Vibrate (best effort)
+  if (navigator.vibrate) navigator.vibrate(15);
+
+  const proc = document.getElementById('processing');
+  proc.classList.add('show');
+
+  const t0 = performance.now();
+  // Realistic latency 1.2 - 1.8s
+  const latency = 1200 + Math.random() * 600;
+
+  setTimeout(() => {
+    const elapsed = performance.now() - t0;
+    proc.classList.remove('show');
+
+    // Pick the next card in rotation (cycles)
+    const card = CARD_POOL[state.scanIndex % CARD_POOL.length];
+    state.scanIndex++;
+    state.pendingResult = card;
+    state.pendingScanLatency = elapsed;
+
+    if (state.bulkMode) {
+      // Bulk: silent add to batch, no modal
+      addToBatch(card);
+    } else {
+      showResultModal(card, elapsed);
+    }
+  }, latency);
+}
+
+function showResultModal(card, latency){
+  const modal = document.getElementById('resultModal');
+  document.getElementById('resPlayer').innerHTML = card.player.toUpperCase() + '<small>'+card.team+'</small>';
+  document.getElementById('resBadge').textContent = card.league + ' ' + card.year;
+  document.getElementById('resSet').textContent = card.set;
+  document.getElementById('resNum').textContent = card.num;
+  document.getElementById('resVariant').textContent = card.variant;
+  document.getElementById('resLatency').textContent = (latency/1000).toFixed(2) + 's ⚡';
+  document.getElementById('resEbay').textContent = 'A$' + card.ebay.toFixed(2);
+  document.getElementById('resEbaySub').textContent = 'Range A$'+card.ebayMin.toFixed(2)+' – A$'+card.ebayMax.toFixed(2)+' · 2h ago';
+  // confidence — high for demo
+  const conf = (94 + Math.floor(Math.random() * 5));
+  document.getElementById('resConfidence').textContent = '✓ ' + conf + '% match';
+  // Card art tier coloring
+  const art = document.getElementById('resArt');
+  art.style.background = artBg(card.tier);
+  modal.classList.add('show');
+}
+function dismissResult(){
+  document.getElementById('resultModal').classList.remove('show');
+  state.pendingResult = null;
+}
+function artBg(tier){
+  switch(tier){
+    case 'nrl':    return 'linear-gradient(135deg, #c8102e 0%, #6b0817 100%)';
+    case 'afl':    return 'linear-gradient(135deg, #e95c1c 0%, #7a2c0a 100%)';
+    case 'gold':   return 'linear-gradient(135deg, #ffb648 0%, #b87819 100%)';
+    case 'silver': return 'linear-gradient(135deg, #b8c2d0 0%, #5a6478 100%)';
+    default:       return 'linear-gradient(135deg, #1a2030, #0d121a)';
+  }
+}
+function addToCollection(){
+  if (!state.pendingResult) return;
+  const card = state.pendingResult;
+  const item = {
+    ...card,
+    scanId: 'scan_' + Date.now() + '_' + Math.random().toString(36).slice(2,8),
+    addedAt: new Date().toISOString(),
+  };
+  state.collection.unshift(item);
+  save();
+  document.getElementById('resultModal').classList.remove('show');
+  state.pendingResult = null;
+  toast('Added — ' + item.player + ' · A$' + item.ebay.toFixed(2));
+  checkAchievements();
+  // small delay then jump to collection
+  if (!state.bulkMode) setTimeout(() => goTab('collection'), 500);
+}
+
+// Bulk
+function toggleAuto(){
+  state.autoScan = !state.autoScan;
+  const t = document.getElementById('autoToggle');
+  t.classList.toggle('auto-on', state.autoScan);
+  t.classList.toggle('auto-off', !state.autoScan);
+  save();
+}
+function toggleBulk(){
+  state.bulkMode = !state.bulkMode;
+  const t = document.getElementById('bulkToggle');
+  t.classList.toggle('bulk-on', state.bulkMode);
+  t.classList.toggle('bulk-off', !state.bulkMode);
+  document.getElementById('bulkTray').classList.toggle('show', state.bulkMode);
+  document.getElementById('scanHint').textContent = state.bulkMode
+    ? 'Bulk mode — keep scanning' : 'Position card inside the frame';
+  if (!state.bulkMode) state.bulkBatch = [];
+  renderBulkTray();
+}
+function addToBatch(card){
+  state.bulkBatch.push(card);
+  renderBulkTray();
+  toast(card.player + ' added to batch · #' + state.bulkBatch.length);
+}
+function renderBulkTray(){
+  document.getElementById('bulkCount').textContent = state.bulkBatch.length;
+  const tiles = document.getElementById('bulkTiles');
+  tiles.innerHTML = state.bulkBatch.map(c =>
+    '<div class="bulk-tile '+c.tier+'"><span class="tick">✓</span></div>'
+  ).join('');
+}
+function finishBulk(){
+  if (state.bulkBatch.length === 0){
+    toast('No cards in batch yet');
+    return;
+  }
+  // Add all to collection
+  const n = state.bulkBatch.length;
+  state.bulkBatch.forEach(card => {
+    state.collection.unshift({
+      ...card,
+      scanId: 'scan_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
+      addedAt: new Date().toISOString(),
+    });
+  });
+  state.bulkBatch = [];
+  // Turn off bulk mode
+  state.bulkMode = false;
+  document.getElementById('bulkToggle').classList.remove('bulk-on');
+  document.getElementById('bulkToggle').classList.add('bulk-off');
+  document.getElementById('bulkTray').classList.remove('show');
+  document.getElementById('scanHint').textContent = 'Position card inside the frame';
+  renderBulkTray();
+  save();
+  toast('Added '+n+' cards · A$'+
+    state.collection.slice(0,n).reduce((s,c)=>s+c.ebay,0).toFixed(2)+' total value');
+  checkAchievements();
+  setTimeout(()=>goTab('collection'), 600);
+}
+
+// === COLLECTION ===
+function setFilter(el, f){
+  state.filter = f;
+  state.search = document.getElementById('searchInput').value;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderCollection();
+}
+function renderCollection(){
+  const grid = document.getElementById('cardGrid');
+  state.search = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = state.collection.slice();
+  if (state.filter === 'nrl') filtered = filtered.filter(c => c.league === 'NRL');
+  if (state.filter === 'afl') filtered = filtered.filter(c => c.league === 'AFL');
+  if (state.filter === 'premium') filtered = filtered.filter(c => c.tier === 'gold' || c.tier === 'silver');
+  if (state.search) filtered = filtered.filter(c =>
+    (c.player+' '+c.set+' '+c.team).toLowerCase().includes(state.search)
+  );
+  // stats
+  const totalValue = state.collection.reduce((s,c)=>s+c.ebay,0);
+  const premiumCount = state.collection.filter(c => c.tier === 'gold' || c.tier === 'silver').length;
+  document.getElementById('ccCount').textContent = state.collection.length;
+  document.getElementById('ccValue').textContent = 'A$'+totalValue.toFixed(0);
+  document.getElementById('ccPremium').textContent = premiumCount;
+
+  if (filtered.length === 0){
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column: 1/-1;">
+        <div class="ic">🃏</div>
+        <h3>${state.collection.length === 0 ? 'No cards yet' : 'No cards match your filter'}</h3>
+        <p>${state.collection.length === 0 ? 'Tap the green Scan button to get started.' : 'Try a different filter or search term.'}</p>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(c => `
+    <div class="mini-card ${c.tier}" onclick="openCardDetail('${c.scanId}')">
+      <div class="img"><span class="plr">${c.player}</span></div>
+      <div class="meta">
+        <div class="name">${c.player.split(' ').slice(-1)[0]}, ${c.player[0]}.</div>
+        <div class="sub">${truncSet(c.set)} · ${c.num}</div>
+        <div class="price">A$${c.ebay.toFixed(2)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+function truncSet(s){ return s.length > 22 ? s.slice(0,20)+'…' : s; }
+
+// === CARD DETAIL ===
+function openCardDetail(scanId){
+  const card = state.collection.find(c => c.scanId === scanId);
+  if (!card) return;
+  state.detailCardKey = scanId;
+  document.getElementById('detailHero').style.background = artBg(card.tier);
+  document.getElementById('detailBadge').textContent = card.league + ' ' + card.year;
+  document.getElementById('detailPlayer').innerHTML = card.player.toUpperCase() + '<small>'+card.team+'</small>';
+  document.getElementById('detailSet').textContent = card.set;
+  document.getElementById('detailNum').textContent = card.num;
+  document.getElementById('detailVariant').textContent = card.variant;
+  document.getElementById('detailYear').textContent = card.year;
+  document.getElementById('detailDate').textContent = formatDate(card.addedAt);
+  document.getElementById('detailEbay').textContent = 'A$'+card.ebay.toFixed(2);
+  document.getElementById('detailEbaySub').textContent = 'Range A$'+card.ebayMin.toFixed(2)+' – A$'+card.ebayMax.toFixed(2);
+  // wishlist heart filled state
+  const isWished = state.wishlist.some(w => w.cardId === card.id);
+  const wishBtn = document.getElementById('wishBtn');
+  wishBtn.style.color = isWished ? 'var(--danger)' : 'var(--text)';
+  goTabRaw('detail');
+}
+function deleteCard(){
+  if (!state.detailCardKey) return;
+  if (!confirm('Remove this card from your collection?')) return;
+  state.collection = state.collection.filter(c => c.scanId !== state.detailCardKey);
+  state.detailCardKey = null;
+  save();
+  toast('Card removed');
+  goTab('collection');
+}
+function toggleWish(){
+  const card = state.collection.find(c => c.scanId === state.detailCardKey);
+  if (!card) return;
+  const idx = state.wishlist.findIndex(w => w.cardId === card.id);
+  if (idx >= 0){
+    state.wishlist.splice(idx,1);
+    toast('Removed from wishlist');
+    document.getElementById('wishBtn').style.color = 'var(--text)';
+  } else {
+    state.wishlist.push({ cardId: card.id, max: Math.round(card.ebay * 1.15), alerted: false });
+    toast('Added to wishlist');
+    document.getElementById('wishBtn').style.color = 'var(--danger)';
+  }
+  save();
+}
+
+function goTabRaw(name){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const screen = document.getElementById('screen-'+name);
+  if (screen) screen.classList.add('active');
+  stopCamera();
+}
+
+// === SETS ===
+function renderSets(){
+  const body = document.getElementById('setsBody');
+  // For each set, count owned from collection
+  const ownedBySet = {};
+  state.collection.forEach(c => {
+    ownedBySet[c.set] = (ownedBySet[c.set] || 0) + 1;
+  });
+  body.innerHTML = SETS.map(s => {
+    const owned = ownedBySet[s.name] || 0;
+    const pct = Math.min(100, Math.round((owned / s.total) * 100));
+    const cells = Array.from({length: s.total}, (_, i) => {
+      const isGold = (i === 1) && pct > 5;
+      const isOwned = i < owned;
+      return '<div class="set-cell '+(isOwned ? (isGold ? 'gold' : 'owned') : '')+'"></div>';
+    }).join('');
+    const isComplete = pct >= 100;
+    return `
+      <div class="set-card ${isComplete ? 'complete' : ''}">
+        <div class="h">
+          <div class="ttl">${s.name}</div>
+          <div class="pct" style="${isComplete ? 'color: var(--gold);' : ''}">${pct}%${isComplete ? ' ★' : ''} · ${owned}/${s.total}</div>
+        </div>
+        <div class="progress"><div style="width:${pct}%; ${isComplete ? 'background:var(--gold);' : ''}"></div></div>
+        <div class="set-grid">${cells}</div>
+        ${isComplete ? '<div style="font-size: 10px; color: var(--gold); font-weight: 700; margin-top: 8px;">★ Set Complete · Achievement unlocked</div>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// === WISHLIST ===
+function renderWishlist(){
+  const body = document.getElementById('wishlistBody');
+  if (state.wishlist.length === 0){
+    body.innerHTML = `
+      <div class="empty-state">
+        <div class="ic">♥</div>
+        <h3>No cards on your wishlist</h3>
+        <p>Tap the heart on any card detail to add it here, or use the + button above to add a sample.</p>
+      </div>`;
+    return;
+  }
+  body.innerHTML = state.wishlist.map(w => {
+    const card = CARD_POOL.find(c => c.id === w.cardId);
+    if (!card) return '';
+    const live = card.ebay <= w.max ? '↓ A$'+card.ebay.toFixed(0)+' avg' : 'A$'+card.ebay.toFixed(0)+' avg';
+    const liveClass = card.ebay <= w.max ? 'live' : 'live cold';
+    return `
+      <div class="wishlist-row" onclick="event.stopPropagation()">
+        <div class="thumb ${card.tier}"></div>
+        <div class="meta">
+          <div class="name">${card.player}</div>
+          <div class="sub">${card.set}</div>
+          <div class="pricerow">
+            <span class="max">Max <b>A$${w.max}</b></span>
+            <span class="${liveClass}">${live}</span>
+          </div>
+        </div>
+        <div class="remove" onclick="removeWish('${w.cardId}'); event.stopPropagation();">×</div>
+      </div>
+    `;
+  }).join('');
+}
+function removeWish(cardId){
+  state.wishlist = state.wishlist.filter(w => w.cardId !== cardId);
+  save();
+  renderWishlist();
+  toast('Removed from wishlist');
+}
+function addRandomWish(){
+  // Add a random card not already on wishlist
+  const eligible = CARD_POOL.filter(c => !state.wishlist.some(w => w.cardId === c.id));
+  if (eligible.length === 0){ toast('Every sample card is already on your wishlist'); return; }
+  const card = eligible[Math.floor(Math.random() * eligible.length)];
+  state.wishlist.push({ cardId: card.id, max: Math.round(card.ebay * 1.1), alerted: false });
+  save();
+  renderWishlist();
+  toast('Added '+card.player+' to wishlist');
+}
+
+// === INSIGHTS ===
+function renderInsights(){
+  const body = document.getElementById('insightsBody');
+  const total = state.collection.length;
+  if (total === 0){
+    body.innerHTML = `
+      <div class="empty-state">
+        <div class="ic">📊</div>
+        <h3>No insights yet</h3>
+        <p>Scan a few cards and your stats will appear here.</p>
+      </div>`;
+    return;
+  }
+  const totalValue = state.collection.reduce((s,c)=>s+c.ebay,0);
+  const nrlCount = state.collection.filter(c => c.league === 'NRL').length;
+  const aflCount = state.collection.filter(c => c.league === 'AFL').length;
+  const premiumCount = state.collection.filter(c => c.tier === 'gold' || c.tier === 'silver').length;
+  const mostValuable = [...state.collection].sort((a,b)=>b.ebay-a.ebay)[0];
+
+  // Build a fake sparkline based on running total of value
+  let running = 0;
+  const points = state.collection.slice().reverse().map(c => running += c.ebay);
+  const max = Math.max(...points, 1);
+  const w = 280, h = 60;
+  const path = points.map((p,i) => {
+    const x = (i / Math.max(1, points.length-1)) * w;
+    const y = h - (p / max) * (h-4) - 2;
+    return (i===0?'M':'L')+x.toFixed(1)+','+y.toFixed(1);
+  }).join(' ');
+  const fillPath = points.length > 0 ? path + ' L'+w+','+h+' L0,'+h+' Z' : '';
+
+  // League pie
+  const totalPieN = nrlCount + aflCount;
+  const nrlDeg = totalPieN > 0 ? (nrlCount / totalPieN) * 360 : 180;
+  const pieStyle = `background: conic-gradient(var(--nrl) 0deg ${nrlDeg}deg, var(--afl) ${nrlDeg}deg 360deg);`;
+
+  // Streak — naive demo (days since first card vs today, capped at consecutive)
+  let streak = state.collection.length > 0 ? Math.min(state.collection.length, 12) : 0;
+
+  body.innerHTML = `
+    <div class="streak-card">
+      <div class="ic">🔥</div>
+      <div>
+        <div class="num">${streak}-card streak</div>
+        <div class="sub">Keep scanning to grow it</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="h">
+        <div>
+          <div class="ttl">Collection value</div>
+          <div class="v green">A$${totalValue.toFixed(0)}</div>
+        </div>
+        <div style="font-size:11px; color:var(--accent); font-weight:600; padding-top:4px;">▲ ${total} cards</div>
+      </div>
+      <div class="sparkline">
+        <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="sg1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00d68f" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#00d68f" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          ${points.length > 1 ? `<path d="${fillPath}" fill="url(#sg1)"/>` : ''}
+          ${points.length > 0 ? `<path d="${path}" stroke="#00d68f" stroke-width="2" fill="none"/>` : ''}
+        </svg>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="h"><div><div class="ttl">League split</div></div></div>
+      <div class="pie-row">
+        <div class="pie" style="${pieStyle}"></div>
+        <div class="pie-legend">
+          <div class="pl-row"><span class="dot nrl"></span><span style="color:var(--muted);">NRL</span><span class="num">${nrlCount}</span></div>
+          <div class="pl-row"><span class="dot afl"></span><span style="color:var(--muted);">AFL</span><span class="num">${aflCount}</span></div>
+          <div class="pl-row" style="border-top: 1px solid var(--line); padding-top: 4px; margin-top: 4px;">
+            <span class="dot" style="background: var(--gold);"></span>
+            <span style="color:var(--muted);">Premium / parallels</span>
+            <span class="num">${premiumCount}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${mostValuable ? `
+    <div class="chart-card">
+      <div class="h"><div><div class="ttl">Most valuable</div></div></div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:48px; height:64px; border-radius:8px; background:${artBg(mostValuable.tier)};"></div>
+        <div style="flex:1;">
+          <div style="font-size:14px; font-weight:700;">${mostValuable.player}</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">${mostValuable.set} · ${mostValuable.num}</div>
+        </div>
+        <div style="font-size:18px; font-weight:800; color:var(--accent);">A$${mostValuable.ebay.toFixed(0)}</div>
+      </div>
+    </div>
+    ` : ''}
+  `;
+}
+
+// === PROFILE ===
+function renderProfile(){
+  const body = document.getElementById('profileBody');
+  const total = state.collection.length;
+  const totalValue = state.collection.reduce((s,c)=>s+c.ebay,0);
+  const setsInProgress = new Set(state.collection.map(c => c.set)).size;
+  const streak = state.collection.length > 0 ? Math.min(state.collection.length, 12) : 0;
+  const memberSince = state.joinedAt ? formatMonthYear(state.joinedAt) : 'today';
+  const achievementCount = state.achievements.length;
+
+  body.innerHTML = `
+    <div class="profile-header">
+      <div class="avatar">M</div>
+      <div class="who">
+        <div class="name">Mitch</div>
+        <div class="handle">@mitch_collects</div>
+        <div class="since">Member since ${memberSince}</div>
+      </div>
+    </div>
+
+    <div class="stat-grid-2">
+      <div class="big-stat">
+        <div class="lbl">Total cards</div>
+        <div class="val">${total}</div>
+        <div class="delta">${total > 0 ? 'in your collection' : 'start scanning'}</div>
+      </div>
+      <div class="big-stat">
+        <div class="lbl">Est. value</div>
+        <div class="val green">A$${totalValue.toFixed(0)}</div>
+        <div class="delta">${total > 0 ? 'tracking real eBay data' : '—'}</div>
+      </div>
+      <div class="big-stat">
+        <div class="lbl">Sets in progress</div>
+        <div class="val">${setsInProgress}</div>
+        <div class="delta">view set tracker</div>
+      </div>
+      <div class="big-stat">
+        <div class="lbl">Achievements</div>
+        <div class="val gold">${achievementCount}</div>
+        <div class="delta" style="color: var(--gold);">${streak > 0 ? '🔥 '+streak+'-card streak' : 'start scanning'}</div>
+      </div>
+    </div>
+
+    <div class="section-title">Your collection</div>
+    <div class="menu-item" onclick="goTab('wishlist')">
+      <div class="ic">♥</div>
+      <div class="meta">
+        <div class="ttl">Wishlist</div>
+        <div class="sub">${state.wishlist.length} card${state.wishlist.length===1?'':'s'} watching</div>
+      </div>
+      <div class="arrow">›</div>
+    </div>
+    <div class="menu-item" onclick="exportCSV()">
+      <div class="ic">📊</div>
+      <div class="meta">
+        <div class="ttl">Export collection (CSV)</div>
+        <div class="sub">Download every card as a spreadsheet</div>
+      </div>
+      <div class="arrow">›</div>
+    </div>
+    <div class="menu-item" onclick="exportShareImage()">
+      <div class="ic">📷</div>
+      <div class="meta">
+        <div class="ttl">Share image</div>
+        <div class="sub">Auto-generated brag card for socials</div>
+      </div>
+      <div class="arrow">›</div>
+    </div>
+
+    <div class="section-title">Demo</div>
+    <div class="menu-item" onclick="resetDemo()">
+      <div class="ic">⟳</div>
+      <div class="meta">
+        <div class="ttl">Reset demo</div>
+        <div class="sub">Clear your collection and start fresh</div>
+      </div>
+      <div class="arrow">›</div>
+    </div>
+    <div class="menu-item" onclick="showAbout()">
+      <div class="ic">i</div>
+      <div class="meta">
+        <div class="ttl">About this demo</div>
+        <div class="sub">What's real vs what's mocked</div>
+      </div>
+      <div class="arrow">›</div>
+    </div>
+  `;
+}
+
+// === EXPORTS ===
+function exportCSV(){
+  if (state.collection.length === 0){ toast('Add some cards first'); return; }
+  const headers = ['Player','League','Team','Set','Year','Card #','Variant','Tier','eBay avg sold (AUD)','Range min','Range max','Scanned at'];
+  const rows = state.collection.map(c => [
+    c.player, c.league, c.team, c.set, c.year, c.num, c.variant, c.tier,
+    c.ebay.toFixed(2), c.ebayMin.toFixed(2), c.ebayMax.toFixed(2), c.addedAt
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'footy_cards_collection_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Exported · '+state.collection.length+' cards');
+}
+
+function exportShareImage(){
+  const total = state.collection.length;
+  const totalValue = state.collection.reduce((s,c)=>s+c.ebay,0);
+  if (total === 0){ toast('Add some cards first'); return; }
+  // Generate a 1080x1080 share image via canvas
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080; canvas.height = 1080;
+  const ctx = canvas.getContext('2d');
+  // Background
+  const grad = ctx.createLinearGradient(0,0,0,1080);
+  grad.addColorStop(0, '#0b0e14'); grad.addColorStop(1, '#050a0f');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,1080,1080);
+  // Brand
+  ctx.fillStyle = '#00d68f';
+  ctx.font = 'bold 50px -apple-system,Inter,sans-serif';
+  ctx.fillText('FOOTY CARDS', 60, 110);
+  // Tagline
+  ctx.fillStyle = '#8a93a6';
+  ctx.font = '28px -apple-system,Inter,sans-serif';
+  ctx.fillText('@mitch_collects', 60, 160);
+  // Stats
+  ctx.fillStyle = '#e6eaf2';
+  ctx.font = 'bold 200px -apple-system,Inter,sans-serif';
+  ctx.fillText(total, 60, 460);
+  ctx.font = '40px -apple-system,Inter,sans-serif';
+  ctx.fillStyle = '#8a93a6';
+  ctx.fillText('CARDS COLLECTED', 60, 510);
+  // Value
+  ctx.fillStyle = '#00d68f';
+  ctx.font = 'bold 130px -apple-system,Inter,sans-serif';
+  ctx.fillText('A$'+totalValue.toFixed(0), 60, 720);
+  ctx.font = '40px -apple-system,Inter,sans-serif';
+  ctx.fillStyle = '#8a93a6';
+  ctx.fillText('TOTAL EBAY VALUE', 60, 770);
+  // Footer
+  ctx.fillStyle = '#5a6478';
+  ctx.font = '32px -apple-system,Inter,sans-serif';
+  ctx.fillText('footycards.app', 60, 1010);
+  // Download
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'footy_cards_share.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('Share image saved');
+  });
+}
+
+function resetDemo(){
+  if (!confirm('Clear your collection and start over?')) return;
+  state.collection = [];
+  state.wishlist = [];
+  state.achievements = [];
+  state.scanIndex = 0;
+  state.bulkBatch = [];
+  save();
+  toast('Demo reset');
+  renderProfile();
+}
+
+function showAbout(){
+  alert([
+    'Footy Cards — DEMO BUILD',
+    '',
+    'WHAT\'S REAL:',
+    '• Camera (open back camera, real frame preview)',
+    '• Navigation, all UI flows',
+    '• Persistence (your collection saves to your browser)',
+    '• Search, filter, sort, card detail',
+    '• Bulk scan tray',
+    '• Set completion tracking (auto-counted)',
+    '• Wishlist with prices',
+    '• Insights computed from your collection',
+    '• CSV export (downloads a real file)',
+    '• Share image generation',
+    '',
+    'WHAT\'S MOCKED:',
+    '• Recognition — tapping the shutter cycles through 10 real',
+    '   NRL/AFL cards with realistic prices instead of running OCR.',
+    '• Real recognition needs: trained model + canonical card DB.',
+    '   That\'s a real-build session after this demo passes muster.',
+    '',
+    'Tap reset in your profile to clear and start fresh.',
+  ].join('\n'));
+}
+
+// === ACHIEVEMENTS ===
+function checkAchievements(){
+  const total = state.collection.length;
+  function unlock(key, title, sub){
+    if (state.achievements.includes(key)) return;
+    state.achievements.push(key);
+    save();
+    showAchievement(title, sub);
+  }
+  if (total >= 1) unlock('first_scan', 'First scan!', 'Welcome to the collection');
+  if (total >= 10) unlock('ten_cards', '10 cards', 'You\'re on a roll');
+  if (total >= 50) unlock('fifty_cards', '50 cards', 'Serious collector');
+  if (total >= 100) unlock('hundred_cards', '100 cards!', 'Now we\'re flexing');
+  // Set complete
+  const ownedBySet = {};
+  state.collection.forEach(c => { ownedBySet[c.set] = (ownedBySet[c.set]||0) + 1; });
+  SETS.forEach(s => {
+    if ((ownedBySet[s.name] || 0) >= s.total){
+      unlock('set_'+s.id, 'Set complete!', s.name);
+    }
+  });
+}
+function showAchievement(title, sub){
+  const banner = document.getElementById('achievement');
+  document.getElementById('achTitle').textContent = title;
+  document.getElementById('achSub').textContent = sub;
+  banner.classList.add('show');
+  setTimeout(()=>banner.classList.remove('show'), 3500);
+  if (navigator.vibrate) navigator.vibrate([20, 50, 30]);
+}
+
+// === TOAST ===
+let toastTimer;
+function toast(msg, isError){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', !!isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// === HELPERS ===
+function formatDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-AU', { day:'numeric', month:'short', year:'numeric' });
+}
+function formatMonthYear(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-AU', { month:'long', year:'numeric' });
+}
+
+// === INIT ===
+window.addEventListener('DOMContentLoaded', () => {
+  load();
+  if (!state.joinedAt) { state.joinedAt = Date.now(); save(); }
+  // Set initial filter chip + auto/bulk toggle styles
+  const autoBtn = document.getElementById('autoToggle');
+  autoBtn.classList.toggle('auto-on', state.autoScan);
+  autoBtn.classList.toggle('auto-off', !state.autoScan);
+});
+
+// expose for HTML inline handlers
+window.goTab = goTab;
+window.goScan = goScan;
+window.triggerScan = triggerScan;
+window.dismissResult = dismissResult;
+window.addToCollection = addToCollection;
+window.toggleAuto = toggleAuto;
+window.toggleBulk = toggleBulk;
+window.finishBulk = finishBulk;
+window.flipCamera = flipCamera;
+window.setFilter = setFilter;
+window.renderCollection = renderCollection;
+window.openCardDetail = openCardDetail;
+window.deleteCard = deleteCard;
+window.toggleWish = toggleWish;
+window.exportCSV = exportCSV;
+window.exportShareImage = exportShareImage;
+window.resetDemo = resetDemo;
+window.showAbout = showAbout;
+window.removeWish = removeWish;
+window.addRandomWish = addRandomWish;
+</script>
+</body>
+</html>
